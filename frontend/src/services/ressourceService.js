@@ -1,0 +1,11 @@
+import api from './api'
+export const getAll = () => api.get('/ressources')
+export const getById = (id) => api.get(`/ressources/${id}`)
+export const creer = (data) => api.post('/ressources', data)
+export const update = (id, data) => api.put(`/ressources/${id}`, data)
+export const supprimer = (id) => api.delete(`/ressources/${id}`)
+export const affecter = (data) => api.post('/ressources/affectations', data)
+export const getAffectations = () => api.get('/ressources/affectations')
+export const getMesRessources = () => api.get('/ressources/affectations/mes-ressources')
+export const getAffectationsDept = (dept) => api.get(`/ressources/affectations/departement/${dept}`)
+export const supprimerAffectation = (id) => api.delete(`/ressources/affectations/${id}`)

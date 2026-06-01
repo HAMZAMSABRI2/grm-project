@@ -1,0 +1,64 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15
+    container_name: grm-postgres
+    environment:
+      POSTGRES_DB: grm_db
+      POSTGRES_USER: grm_user
+      POSTGRES_PASSWORD: grm_password
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # Scripts exécutés automatiquement à la création (ordre alphabétique)
+      - ./database/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql
+      - ./database/02_data.sql:/docker-entrypoint-initdb.d/02_data.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U grm_user -d grm_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - grm-network
+
+  backend:
+    build: ./backend
+    container_name: grm-backend
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/grm_db
+      SPRING_DATASOURCE_USERNAME: grm_user
+      SPRING_DATASOURCE_PASSWORD: grm_password
+      # ddl-auto=validate en prod (schéma géré par SQL)
+      SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+      APP_JWT_SECRET: grmSecretKey2024VeryLongAndSecureKeyForJWTTokenGeneration1234567890
+      APP_CORS_ALLOWED_ORIGINS: http://localhost:3000
+      SPRING_MAIL_HOST: smtp.gmail.com
+      SPRING_MAIL_PORT: 587
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - grm-network
+    restart: on-failure
+
+  frontend:
+    build: ./frontend
+    container_name: grm-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    networks:
+      - grm-network
+
+volumes:
+  postgres_data:
+
+networks:
+  grm-network:
+    driver: bridge
